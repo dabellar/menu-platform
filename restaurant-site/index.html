@@ -1,16 +1,104 @@
-<!DOCTYPE html>
+<!doctype html>
 <!-- 
     Darleine Abellard
     Eulerity FDE Assignment
-    index.html for restaurant site: includes 
- -->
+    This is the index.html for a fictional cafe's public website.
+    It is a separate, unrelated codebase from menu-admin -- its only
+    connection to menu-admin is that it will later embed the menu SDK
+    built in Step 2 (see #menu-embed below).
+-->
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-</head>
-<body>
-    
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <title>The Reading Bloom</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- LOGO CREDITS 
+        https://www.flaticon.com/free-icons/crafts- created by Freepik
+    -->
+    <link
+      rel="shortcut icon"
+      href="imgs/reading-bloom-logo.png"
+      type="image/png"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Nunito+Sans:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="restaurant.js"></script>
+  </head>
+
+  <body>
+    <header>
+      <h1>
+        <img
+          src="imgs/reading-bloom-logo.png"
+          alt="The Reading Bloom logo"
+          class="site-logo"
+        />
+        The Reading Bloom
+      </h1>
+      <nav>
+        <ul>
+          <li><a class="on-page" href="#top">Home</a></li>
+          <li><a href="#hours">Hours &amp; Location</a></li>
+          <li><a href="#menu">Menu</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main>
+      <section id="hero">
+        <h2>Coffee, pastries, and a little bit of magic.</h2>
+        <p>
+          A cozy neighborhood cafe filled with plants, books, and warm baked
+          goods.
+        </p>
+        <a href="#menu" class="pill-btn">See Our Menu</a>
+      </section>
+
+      <!-- wavy banner with flower imgs "growing out of it" 
+       Credits:
+       https://www.flaticon.com/free-icons/sunflower- created by Freepik
+       https://www.flaticon.com/free-icons/tulip- created by Freepik
+       https://www.flaticon.com/free-icons/flowers-  created by Freepik
+      -->
+      <div class="wave-divider" aria-hidden="true">
+        <div class="wave-flowers">
+          <img src="imgs/tulip.png" alt="" />
+          <img src="imgs/sunflower.png" alt="" />
+          <img src="imgs/pink-cosmos.png" alt="" />
+          <img src="imgs/sunflower.png" alt="" />
+          <img src="imgs/tulip.png" alt="" />
+        </div>
+      </div>
+
+      <section id="hours">
+        <h2>&#10022; Hours &amp; Location</h2>
+        <p>123 Rosemary Lane, Anytown</p>
+        <ul>
+          <li>Mon&ndash;Fri: 7am&ndash;6pm</li>
+          <li>Sat&ndash;Sun: 8am&ndash;7pm</li>
+        </ul>
+      </section>
+
+      <section id="menu">
+        <h2>&#10022; Our Menu</h2>
+        <!-- 
+                This is where the Step 2 SDK will be mounted. Left empty
+                on purpose -- restaurant-site has no menu management of
+                its own, per the assignment. The SDK will render into
+                this container via something like:
+                MenuSDK.mount(document.getElementById("menu-embed"), {...})
+            -->
+        <div id="menu-embed"></div>
+      </section>
+    </main>
+
+    <footer>
+      <p>The Reading Bloom &copy; 2026</p>
+    </footer>
+  </body>
 </html>

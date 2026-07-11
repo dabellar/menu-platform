@@ -1,6 +1,11 @@
 import { open } from 'sqlite';
 import sqlite3 from 'sqlite3';
 
+/**
+ * @author Darleine Abellard
+ * Eulerity FDE Assignment
+ */
+
 // open/create the database
 export async function getDb() {
     const db = await open({

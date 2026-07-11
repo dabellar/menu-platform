@@ -9,11 +9,11 @@ import { getDb } from './db';
  * Backend API for menu items. 
  * 
  * This API supports the following endpoints:
- *  GET /menu-items (list all)
- *  GET /menu-items/:id (list one)
- *  POST /menu-items (create one)
- *  PUT /menu-items/:id (edit one)
- *  DELETE /menu-items/:id (delete one)
+ *  GET /menu-items
+ *  GET /menu-items/:id
+ *  POST /menu-items
+ *  PUT /menu-items/:id
+ *  DELETE /menu-items/:id
  */
 
 interface MenuItem {
