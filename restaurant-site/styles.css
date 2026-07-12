@@ -177,6 +177,26 @@ section h2 {
   min-height: 100px;
 }
 
+/* ------------------- MENU MODE TOGGLE BUTTON ------------------- */
+
+#toggle-menu-mode-btn {
+  padding: 0.5rem 1.2rem;
+  margin-bottom: 1rem;
+  background-color: #ffffff;
+  color: #a24d5e;
+  border: 1px solid #a24d5e;
+  border-radius: 999px;
+  font-family: "Nunito Sans", sans-serif;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+#toggle-menu-mode-btn:hover {
+  background-color: #fbeaf0;
+}
+
 /* ------------------- FOOTER ------------------- */
 
 footer {

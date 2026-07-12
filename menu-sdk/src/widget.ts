@@ -25,6 +25,13 @@ class MenuWidget extends HTMLElement {
     private deletingItemId: number | null = null;
     private dialogEl: HTMLDialogElement | null = null;
     private formErrorMessage: string | null = null; // error specific to a failed edd/edit/delete
+    /**
+     * Tells the Custom Elements API which attributes this component
+     * should watch for changes. Without this, attributeChangedCallback
+     * never fires -- the browser only observes attributes explicitly
+     * listed here.
+     */
+   static observedAttributes = ["mode"];
 
     constructor() {
         super(); // required -- runs HTMLElement's own setup first
@@ -44,6 +51,23 @@ class MenuWidget extends HTMLElement {
         }
         this.render(); // show a loading state immediately
         this.loadItems();
+    }
+
+    /**
+     * Called automatically by the browser whenever one of the attributes
+     * listed in observedAttributes changes on this element (including
+     * being set, changed, or removed via JS -- not just at initial
+     * mount). Used here to re-render when the host toggles mode="display"
+     * on or off after the widget is already running.
+     * 
+     * @param {string} name - which observed attribute changed
+     * @param {string | null} oldValue - its previous value
+     * @param {string | null} newValue - its new value
+     */
+    attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
+        if (oldValue !== newValue) {
+        this.render();
+        }
     }
 
     /**
@@ -84,7 +108,22 @@ class MenuWidget extends HTMLElement {
             return;
         }
 
+        const mode = this.getMode();
+
         const itemsHtml = this.items.map((item) => {
+            if (mode === "display") {
+                // read-only card -- no edit/delete controls at all
+                return `
+                    <li class="menu-card">
+                    <img class="menu-card-image" src="${item.image_url ?? ""}" alt="${item.name}" />
+                    <div class="menu-card-info">
+                        <h3>${item.name}</h3>
+                        <p class="menu-card-description">${item.description ?? ""}</p>
+                        ${item.allergies ? `<p class="menu-card-allergies">Allergies: ${item.allergies}</p>` : ""}
+                    </div>
+                    <p class="menu-card-price">$${item.price.toFixed(2)}</p>
+                    </li>`;
+                }
             if (this.deletingItemId === item.id) {
                 return `
                     <li class="menu-card">
@@ -113,6 +152,13 @@ class MenuWidget extends HTMLElement {
                     </div>
                 </li>`;
         }).join("");
+
+        if (mode === "display") {
+            this.shadow.innerHTML = `
+            <style>${this.getStyles()}</style>
+            <ul>${itemsHtml}</ul>`;
+            return;
+        }
 
         // if we're currently editing an item, show its form pre-filled;
         // otherwise show the normal "add new item" form
@@ -316,6 +362,18 @@ class MenuWidget extends HTMLElement {
      */
     private getAuthToken(): string | undefined {
         return this.getAttribute("auth-token") ?? undefined;
+    }
+
+    /**
+     * Reads the mode attribute -- "admin" (default) shows full CRUD
+     * management; "display" shows a read-only menu list with no add/
+     * edit/delete controls, intended for a restaurant's public-facing
+     * page rather than a staff-only admin area.
+     * 
+     * @returns {"admin" | "display"} the widget's current mode
+     */
+    private getMode(): "admin" | "display" {
+        return this.getAttribute("mode") === "display" ? "display" : "admin";
     }
 
     /******************************* HANDLERS *********************************/

@@ -72,11 +72,15 @@ var i = class extends HTMLElement {
 	deletingItemId = null;
 	dialogEl = null;
 	formErrorMessage = null;
+	static observedAttributes = ["mode"];
 	constructor() {
 		super(), this.shadow = this.attachShadow({ mode: "open" });
 	}
 	connectedCallback() {
 		this.getRestaurantId() || console.warn("menu-widget: no restaurant-id attribute set. The widget will not function correctly without one."), this.render(), this.loadItems();
+	}
+	attributeChangedCallback(e, t, n) {
+		t !== n && this.render();
 	}
 	async loadItems() {
 		let t = this.getAttribute("api-url") ?? "", n = this.getRestaurantId();
@@ -98,7 +102,16 @@ var i = class extends HTMLElement {
 			this.shadow.innerHTML = `<style>${this.getStyles()}</style><p style="color: red;">${this.errorMessage}</p>`;
 			return;
 		}
-		let t = this.items.map((e) => this.deletingItemId === e.id ? `
+		let t = this.getMode(), n = this.items.map((e) => t === "display" ? `
+                    <li class="menu-card">
+                    <img class="menu-card-image" src="${e.image_url ?? ""}" alt="${e.name}" />
+                    <div class="menu-card-info">
+                        <h3>${e.name}</h3>
+                        <p class="menu-card-description">${e.description ?? ""}</p>
+                        ${e.allergies ? `<p class="menu-card-allergies">Allergies: ${e.allergies}</p>` : ""}
+                    </div>
+                    <p class="menu-card-price">$${e.price.toFixed(2)}</p>
+                    </li>` : this.deletingItemId === e.id ? `
                     <li class="menu-card">
                         <div class="delete-confirm">
                             <p>Delete ${e.name}?</p>
@@ -121,20 +134,27 @@ var i = class extends HTMLElement {
                         <button type="button" class="edit-btn" data-edit-id="${e.id}">Edit</button>
                         <button type="button" class="delete-btn" data-delete-id="${e.id}">Delete</button>
                     </div>
-                </li>`).join(""), n = this.editingItem ? this.buildItemFormHtml(this.editingItem) : this.buildItemFormHtml(null), r = this.formErrorMessage ? `<p style="color: #a3403c; font-size: 14px;">${this.formErrorMessage}</p>` : "";
+                </li>`).join("");
+		if (t === "display") {
+			this.shadow.innerHTML = `
+            <style>${this.getStyles()}</style>
+            <ul>${n}</ul>`;
+			return;
+		}
+		let r = this.editingItem ? this.buildItemFormHtml(this.editingItem) : this.buildItemFormHtml(null), i = this.formErrorMessage ? `<p style="color: #a3403c; font-size: 14px;">${this.formErrorMessage}</p>` : "";
 		this.shadow.innerHTML = `
             <style>${this.getStyles()}</style>
             <div class="widget-header">
                 <button type="button" id="add-item-btn">Add Item</button>
             </div>
-            <ul>${t}</ul>
+            <ul>${n}</ul>
             <dialog id="item-dialog">
                 <button type="button" id="close-dialog-btn" aria-label="Close dialog">&times;</button>
+                ${i}
                 ${r}
-                ${n}
             </dialog>`;
-		let i = this.shadow.querySelector("ul");
-		i && (i.scrollTop = e), this.attachFormListeners(), this.attachListButtonListeners();
+		let a = this.shadow.querySelector("ul");
+		a && (a.scrollTop = e), this.attachFormListeners(), this.attachListButtonListeners();
 	}
 	buildItemFormHtml(e) {
 		let t = e?.name ?? "", n = e?.price?.toString() ?? "", r = e?.description ?? "", i = e?.allergies ?? "", a = e?.image_url ?? "";
@@ -158,6 +178,9 @@ var i = class extends HTMLElement {
 	}
 	getAuthToken() {
 		return this.getAttribute("auth-token") ?? void 0;
+	}
+	getMode() {
+		return this.getAttribute("mode") === "display" ? "display" : "admin";
 	}
 	async handleSubmitItem(r) {
 		r.preventDefault();

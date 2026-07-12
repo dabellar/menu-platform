@@ -24,13 +24,24 @@ The widget adjusts to fit the space you give it on the page, so it will fit natu
 
 ## Configuration attributes
 
-`api-url` and `restaurant-id` are required. `auth-token` is optional but strongly recommended for production use.
+`api-url` and `restaurant-id` are required. `auth-token` is optional but strongly recommended for production use. `mode` is optional.
 
 | Attribute       | Required? | Description                                                                                                                                                                                                           |
 | --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `api-url`       | Yes       | Base URL of the backend the widget talks to (e.g. `https://api.example.com`)                                                                                                                                          |
 | `restaurant-id` | Yes       | Identifies which restaurant's menu to load and modify. All requests are scoped to this ID.                                                                                                                            |
 | `auth-token`    | No        | Sent as an `Authorization: Bearer` header on create/update/delete requests, so the backend can verify the request is authorized. Without it, write requests will be rejected if your backend requires authentication. |
+| `mode`          | No        | `"admin"` (default) shows full add/edit/delete controls, for restaurant staff use. `"display"` shows a read-only menu list with no management controls, for your site's public-facing menu page.                      |
+
+### Switching modes after mounting
+
+The widget watches its `mode` attribute for changes, so you can toggle it after the widget is already running — no need to remove and re-add it. For example, wiring a button to switch views:
+
+```javascript
+const widget = document.getElementById("my-menu-widget");
+widget.setAttribute("mode", "display"); // switch to read-only
+widget.removeAttribute("mode"); // switch back to admin (the default)
+```
 
 ## What you can do with it
 
@@ -54,3 +65,4 @@ The widget is designed to fail gracefully:
 - **One widget, one restaurant.** Your `restaurant-id` ensures only your own menu is ever shown or editable through your embed — your data is never mixed up with another restaurant's.
 - **Consistent look.** The widget's appearance is fixed and doesn't change based on your site's own styling, so it always displays cleanly and predictably, regardless of what other design elements are on your page.
 - **Authentication.** Write requests (add, edit, delete) include an `auth-token`, sent as a Bearer token, so only requests with the correct credential can modify your menu.
+- **Two views, one widget.** Use `mode="display"` on your public menu page so visitors see a clean, read-only view with no editing controls, and leave `mode` unset (or use a toggle, as shown above) on your staff-facing admin page.
