@@ -1,6 +1,7 @@
-import express, { Request, Response, NextFunction } from 'express';
+import express from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
-import { getDb } from './db';
+import { getDb } from './db.js';
 
 /**
  * @author Darleine Abellard
@@ -18,6 +19,7 @@ import { getDb } from './db';
 
 interface MenuItem {
     id: number;
+    restaurant_id: string;
     name: string;
     price: number;
     description: string;
@@ -38,12 +40,20 @@ app.use(express.json());
 /********************************* ENDPOINTS **********************************/
 
 /**
- * Returns a list of JSON objects of all menu items
+ * Returns a list of JSON objects of all menu items for the given restaurant_id
+ * Sends a 400 error if restaurant_id is missing from the query string
  * Sends a 500 error if something's wrong server side
  */
 app.get("/menu-items", async(req: Request, res: Response, next: NextFunction) => {
+    const { restaurant_id } = req.query;
+    if (!restaurant_id) {
+        res.status(CLIENT_ERR_CODE);
+        return next(Error("restaurant_id is required"));
+    }
     try {
-        const all_items = await db.all<MenuItem[]>("SELECT * FROM menu_items");
+        const all_items = await db.all<MenuItem[]>(
+            "SELECT * FROM menu_items WHERE restaurant_id = ?", restaurant_id
+        );
         res.json(all_items);
     } catch (err) {
         res.status(SERVER_ERR_CODE);
@@ -52,15 +62,21 @@ app.get("/menu-items", async(req: Request, res: Response, next: NextFunction) =>
 });
 
 /**
- * Returns a JSON object of single menu item by id
- * Sends a 400 error if the id doesn't match any item
+ * Returns a JSON object of single menu item by id, scoped to restaurant_id
+ * Sends a 400 error if restaurant_id is missing from the query string
+ * Sends a 400 error if the id doesn't match any item for that restaurant
  * Sends a 500 error if something's wrong server side
  */
 app.get("/menu-items/:id", async(req: Request, res: Response, next: NextFunction) => {
+    const { restaurant_id } = req.query;
+    if (!restaurant_id) {
+        res.status(CLIENT_ERR_CODE);
+        return next(Error("restaurant_id is required"));
+    }
     try {
         const item = await db.get<MenuItem>(
-            "SELECT * FROM menu_items WHERE id = ?", req.params.id);
-        if (item) { 
+            "SELECT * FROM menu_items WHERE id = ? AND restaurant_id = ?", req.params.id, restaurant_id);
+        if (item) {
             res.json(item);
         } else {
             res.status(CLIENT_ERR_CODE);
@@ -74,19 +90,19 @@ app.get("/menu-items/:id", async(req: Request, res: Response, next: NextFunction
 
 /**
  * Creates a new menu item and sends newly created JSON if successful
- * Sends a 400 error if required fields (name, price, description) are missing
+ * Sends a 400 error if required fields (restaurant_id, name, price, description) are missing
  * Sends a 500 error if something's wrong server side
  */
 app.post("/menu-items", async(req: Request, res: Response, next: NextFunction) => {
-    const { name, price, description, allergies, image_url } = req.body;
-    if (!name || price === undefined || !description) {
+    const { restaurant_id, name, price, description, allergies, image_url } = req.body;
+    if (!restaurant_id || !name || price === undefined || !description) {
         res.status(CLIENT_ERR_CODE);
-        return next(Error("name, price and description are required to create a menu item"));
+        return next(Error("restaurant_id, name, price and description are required to create a menu item"));
     }
     try {
         const result = await db.run(
-            "INSERT INTO menu_items (name, price, description, allergies, image_url) VALUES (?, ?, ?, ?, ?)",
-            name, price, description, allergies || null, image_url || null
+            "INSERT INTO menu_items (restaurant_id, name, price, description, allergies, image_url) VALUES (?, ?, ?, ?, ?, ?)",
+            restaurant_id, name, price, description, allergies || null, image_url || null
         );
         const newItem = await db.get<MenuItem>(
             "SELECT * FROM menu_items WHERE id = ?",
@@ -101,18 +117,24 @@ app.post("/menu-items", async(req: Request, res: Response, next: NextFunction) =
 });
 
 /**
- * Updates an existing menu item by id with only the fields provided 
- * (omitted fields keep current  value)
+ * Updates an existing menu item by id, scoped to restaurant_id, with only the
+ * fields provided (omitted fields keep current  value)
  * sends updated JSON if successful
- * Sends a 400 error if the id doesn't exist
+ * Sends a 400 error if restaurant_id is missing from the query string
+ * Sends a 400 error if the id doesn't exist for that restaurant
  * Sends a 500 error if something's wrong on the server side
  */
 app.patch("/menu-items/:id", async(req: Request, res: Response, next: NextFunction) => {
+    const { restaurant_id } = req.query;
     const { name, price, description, allergies, image_url } = req.body;
+    if (!restaurant_id) {
+        res.status(CLIENT_ERR_CODE);
+        return next(Error("restaurant_id is required"));
+    }
     try {
         const existing = await db.get<MenuItem>(
-            "SELECT * FROM menu_items WHERE id = ?",
-            req.params.id
+            "SELECT * FROM menu_items WHERE id = ? AND restaurant_id = ?",
+            req.params.id, restaurant_id
         );
         if (!existing) {
             res.status(CLIENT_ERR_CODE);
@@ -132,16 +154,17 @@ app.patch("/menu-items/:id", async(req: Request, res: Response, next: NextFuncti
         }
 
         await db.run(
-            "UPDATE menu_items SET name = ?, price = ?, description = ?, allergies = ?, image_url = ? WHERE id = ?",
-            updatedName, 
-            updatedPrice, 
-            updatedDescription, 
-            updatedAllergies || null, 
-            updatedImageUrl || null, 
-            req.params.id
+            "UPDATE menu_items SET name = ?, price = ?, description = ?, allergies = ?, image_url = ? WHERE id = ? AND restaurant_id = ?",
+            updatedName,
+            updatedPrice,
+            updatedDescription,
+            updatedAllergies || null,
+            updatedImageUrl || null,
+            req.params.id,
+            restaurant_id
         );
         const updatedItem = await db.get<MenuItem>(
-            "SELECT * FROM menu_items WHERE id = ?", req.params.id
+            "SELECT * FROM menu_items WHERE id = ? AND restaurant_id = ?", req.params.id, restaurant_id
         );
         res.json(updatedItem);
     } catch (err) {
@@ -151,20 +174,27 @@ app.patch("/menu-items/:id", async(req: Request, res: Response, next: NextFuncti
 });
 
 /**
- * Deletes a menu item by id and sends a confirmation message with deleted item if successful
- * Sends a 400 error if the id doesn't exist
+ * Deletes a menu item by id, scoped to restaurant_id, and sends a confirmation
+ * message with deleted item if successful
+ * Sends a 400 error if restaurant_id is missing from the query string
+ * Sends a 400 error if the id doesn't exist for that restaurant
  * Sends a 500 error if something's wrong server side
  */
 app.delete("/menu-items/:id", async(req: Request, res: Response, next: NextFunction) => {
+    const { restaurant_id } = req.query;
+    if (!restaurant_id) {
+        res.status(CLIENT_ERR_CODE);
+        return next(Error("restaurant_id is required"));
+    }
     try {
         const existing = await db.get<MenuItem>(
-            "SELECT * FROM menu_items WHERE id = ?", req.params.id
+            "SELECT * FROM menu_items WHERE id = ? AND restaurant_id = ?", req.params.id, restaurant_id
         );
         if (!existing) {
             res.status(CLIENT_ERR_CODE);
             return next(Error("No menu item found with that id"));
         }
-        await db.run("DELETE FROM menu_items WHERE id = ?", req.params.id);
+        await db.run("DELETE FROM menu_items WHERE id = ? AND restaurant_id = ?", req.params.id, restaurant_id);
         res.json({ message: "Menu item deleted", deletedItem: existing })
     } catch (err) {
         res.status(SERVER_ERR_CODE);

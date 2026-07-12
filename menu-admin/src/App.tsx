@@ -202,7 +202,7 @@ function App() {
               <img
                 className="menu-card-image"
                 src={item.image_url ?? "/placeholder-food.png"}
-                alt={item.name}
+                alt={""}
               />
               <figcaption className="menu-card-info">
                 <h2>{item.name}</h2>

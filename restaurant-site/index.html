@@ -25,6 +25,7 @@
     />
     <link rel="stylesheet" href="styles.css" />
     <script defer src="restaurant.js"></script>
+    <script type="module" src="menu-widget.js"></script>
   </head>
 
   <body>
@@ -74,7 +75,10 @@
 
       <section id="hours">
         <h2>&#10022; Hours &amp; Location</h2>
-        <p>123 Rosemary Lane, Anytown</p>
+        <address>
+          123 Purl Lane, <br />
+          Hibiscus Hollow, NY 11565
+        </address>
         <ul>
           <li>Mon&ndash;Fri: 7am&ndash;6pm</li>
           <li>Sat&ndash;Sun: 8am&ndash;7pm</li>
@@ -83,14 +87,12 @@
 
       <section id="menu">
         <h2>&#10022; Our Menu</h2>
-        <!-- 
-                This is where the Step 2 SDK will be mounted. Left empty
-                on purpose -- restaurant-site has no menu management of
-                its own, per the assignment. The SDK will render into
-                this container via something like:
-                MenuSDK.mount(document.getElementById("menu-embed"), {...})
-            -->
-        <div id="menu-embed"></div>
+        <div id="menu-embed">
+          <menu-widget
+            api-url="http://localhost:8080"
+            restaurant-id="the-reading-bloom-001"
+          ></menu-widget>
+        </div>
       </section>
     </main>
 

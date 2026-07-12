@@ -8,8 +8,8 @@
  * host page's styles never leak in and break it.
  */
 
-import { fetchMenuItems, createMenuItem, updateMenuItem, deleteMenuItem } from "./core";
-import type { MenuItem } from "./types";
+import { fetchMenuItems, createMenuItem, updateMenuItem, deleteMenuItem } from "./core.js";
+import type { MenuItem } from "./types.js";
 
 /**
  * A custom element representing an embeddable, read-only menu display.
@@ -23,6 +23,7 @@ class MenuWidget extends HTMLElement {
     private editingItem: MenuItem | null = null; // null if not editing
     private isSaving: boolean = false; // check to disable form and avoid doubles-submits 
     private deletingItemId: number | null = null;
+    private dialogEl: HTMLDialogElement | null = null;
 
     constructor() {
         super(); // required -- runs HTMLElement's own setup first
@@ -36,6 +37,10 @@ class MenuWidget extends HTMLElement {
      * fully available yet at construction time.
      */
     connectedCallback() {
+        const restaurantId = this.getRestaurantId();
+        if (!restaurantId) {
+            console.warn("menu-widget: no restaurant-id attribute set. The widget will not function correctly without one.")
+        }
         this.render(); // show a loading state immediately
         this.loadItems();
     }
@@ -46,8 +51,9 @@ class MenuWidget extends HTMLElement {
      */
     private async loadItems() {
         const apiUrl = this.getAttribute("api-url") ?? "";
+        const restaurantId = this.getRestaurantId();
         try {
-            this.items = await fetchMenuItems(apiUrl);
+            this.items = await fetchMenuItems(apiUrl, restaurantId);
             this.errorMessage = null;
         } catch (err) {
             this.errorMessage = (err as Error).message;
@@ -62,46 +68,76 @@ class MenuWidget extends HTMLElement {
      * items) into the shadow root.
      */
     private render() {
+        // preserve scroll position across re-renders, since innerHTML
+        // rebuilds the whole list and would otherwise reset scroll to top
+        const list = this.shadow.querySelector("ul");
+        const scrollTop = list?.scrollTop ?? 0;
+
         if (this.isLoading) {
-            this.shadow.innerHTML = `<p>Loading menu...</p>`;
+            this.shadow.innerHTML = `<style>${this.getStyles()}</style><p>Loading menu...</p>`;
             return;
         }
 
         if (this.errorMessage) {
-            this.shadow.innerHTML = `<p style="color: red;">${this.errorMessage}</p>`;
+            this.shadow.innerHTML = `<style>${this.getStyles()}</style><p style="color: red;">${this.errorMessage}</p>`;
             return;
         }
 
         const itemsHtml = this.items.map((item) => {
             if (this.deletingItemId === item.id) {
                 return `
-                    <li>
-                        Delete ${item.name}?
-                        <button type="button" data-confirm-delete-id="${item.id}">Yes, delete</button>
-                        <button type="button" data-cancel-delete-id="${item.id}">Cancel</button>
+                    <li class="menu-card">
+                        <div class="delete-confirm">
+                            <p>Delete ${item.name}?</p>
+                            <div class="menu-card-actions">
+                            <button type="button" class="confirm-delete-btn" data-confirm-delete-id="${item.id}">Yes, delete</button>
+                            <button type="button" class="cancel-delete-btn" data-cancel-delete-id="${item.id}">Cancel</button>
+                            </div>
+                        </div>
                     </li>`;
             }
             return `
-                <li>
-                    ${item.name} — $${item.price.toFixed(2)}
-                    <button type="button" data-edit-id="${item.id}">Edit</button>
-                    <button type="button" data-delete-id="${item.id}">Delete</button>
+                <li class="menu-card">
+                    <img class="menu-card-image" src="${item.image_url ?? ""}" alt="${item.name}" />
+                    <div class="menu-card-info">
+                        <h3>${item.name}</h3>
+                        <p class="menu-card-description">${item.description ?? ""}</p>
+                        ${item.allergies ? `<p class="menu-card-allergies">Allergies: ${item.allergies}</p>` : ""}
+                    </div>
+                    <p class="menu-card-price">$${item.price.toFixed(2)}</p>
+                    <div class="menu-card-actions">
+                        <button type="button" class="edit-btn" data-edit-id="${item.id}">Edit</button>
+                        <button type="button" class="delete-btn" data-delete-id="${item.id}">Delete</button>
+                    </div>
                 </li>`;
-            }).join("");
+        }).join("");
 
         // if we're currently editing an item, show its form pre-filled;
         // otherwise show the normal "add new item" form
         const formHtml = this.editingItem ? this.buildItemFormHtml(this.editingItem): this.buildItemFormHtml(null);
 
         this.shadow.innerHTML = `
+            <style>${this.getStyles()}</style>
+            <div class="widget-header">
+                <button type="button" id="add-item-btn">Add Item</button>
+            </div>
             <ul>${itemsHtml}</ul>
-            ${formHtml}`
+            <dialog id="item-dialog">
+                <button type="button" id="close-dialog-btn" aria-label="Close dialog">&times;</button>
+                ${formHtml}
+            </dialog>`
         ;
 
+        // restore scroll position on the freshly-rendered list
+        const newList = this.shadow.querySelector("ul");
+        if (newList) {
+            newList.scrollTop = scrollTop;
+        }
         this.attachFormListeners();
         this.attachListButtonListeners();
     }
 
+    /**************************** HTML/CSS BUILDING ***************************/
 
     /**
      * Builds the HTML for the add/edit item form. If itemToEdit is
@@ -134,23 +170,213 @@ class MenuWidget extends HTMLElement {
         ;
     }
 
+    
+    /**
+     * Returns the widget's CSS as a string, injected into a <style> tag
+     * inside the shadow root on every render. Scoped entirely to this
+     * component -- these rules can never leak out to the host page, and
+     * the host page's CSS can never reach in here.
+     */
+    private getStyles(): string {
+        return `
+        * {
+            font-size: 16px;
+            color: #1f2937;
+            box-sizing: border-box;
+        }
+
+        :host {
+            all: initial;
+            display: block;
+            font-family: system-ui, sans-serif;
+            color: #1f2937;
+            font-size: 16px;
+            width: 100%;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background-color: #ffffff;
+            border: 1px solid #d8dce1;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .menu-card-image {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 6px;
+            flex-shrink: 0;
+            background-color: #d8dce1;
+        }
+
+        .menu-card-info { flex: 1; }
+        .menu-card-info h3 { margin: 0 0 4px 0; font-size: 16px; }
+        .menu-card-description { margin: 0 0 4px 0; font-size: 13px; opacity: 0.8; }
+        .menu-card-allergies { margin: 0; font-size: 12px; font-weight: 600; color: #a3403c; }
+        .menu-card-price { margin: 0; font-weight: bold; white-space: nowrap; font-size: 16px; }
+        .menu-card-actions { display: flex; flex-direction: column; gap: 6px; width: 70px; }
+
+        .edit-btn, .delete-btn { width: 100%; }
+        .edit-btn { color: #2f5d8a; border-color: #2f5d8a; }
+        .delete-btn { color: #a3403c; border-color: #a3403c; }
+
+        button {
+            cursor: pointer;
+            border-radius: 4px;
+            border: 1px solid #2f5d8a;
+            color: #2f5d8a;
+            background: white;
+            padding: 5px 11px;
+            font-size: 14px;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 24px;
+            background-color: #ffffff;
+            border: 1px solid #d8dce1;
+            border-radius: 8px;
+            padding: 24px;
+            color: #1f2937;
+            font-size: 16px;
+        }
+
+        label { display: flex; flex-direction: column; font-size: 14px; gap: 4px; }
+        input, textarea { padding: 6px; border: 1px solid #d8dce1; border-radius: 4px; font-family: inherit; font-size: 14px; }
+        input[type="submit"] { background-color: #2f5d8a; color: white; border: none; cursor: pointer; padding: 8px; margin-top: 8px; font-size: 14px; }
+
+        .widget-header { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+        #add-item-btn { background-color: #2f5d8a; color: white; border: none; padding: 8px 16px; font-size: 14px; }
+
+        dialog { border: none; border-radius: 10px; padding: 24px; width: 350px; background-color: #ffffff; color: #1f2937; }
+        dialog::backdrop { background-color: black; opacity: 0.6; }
+        #close-dialog-btn { float: right; background: none; border: none; font-size: 21px; cursor: pointer; color: #1f2937; }`;
+    }
+
+    /**
+     * Reads the restaurant-id attribute -- required config telling the
+     * widget which restaurant's menu to load and modify.
+     * 
+     * @returns {string} the restaurant id, or an empty string if unset
+     * (which will correctly fail against the backend, since it requires this value)
+     */
+    private getRestaurantId(): string {
+        return this.getAttribute("restaurant-id") ?? "";
+    }
+
+    /******************************* HANDLERS *********************************/
+        
+    /**
+     * Handles submission of the item form. Creates a new item if
+     * editingItem is null, otherwise updates the existing item.
+     *
+     * @param {SubmitEvent} evt - the form's submit event
+     */
+    private async handleSubmitItem(evt: SubmitEvent) {
+        evt.preventDefault();
+
+        const form = evt.target as HTMLFormElement;
+        const formData = new FormData(form);
+        const apiUrl = this.getAttribute("api-url") ?? "";
+        const restaurantId = this.getRestaurantId();
+
+        const itemData = {
+            name: formData.get("name") as string,
+            price: parseFloat(formData.get("price") as string),
+            description: formData.get("description") as string,
+            allergies: (formData.get("allergies") as string) || null,
+            image_url: (formData.get("image_url") as string) || null,
+        };
+
+        this.isSaving = true;
+        this.render();
+
+        try {
+            if (this.editingItem) {
+                await updateMenuItem(apiUrl, restaurantId, this.editingItem.id, itemData);
+            } else {
+                await createMenuItem(apiUrl, restaurantId, itemData);
+            }
+            this.items = await fetchMenuItems(apiUrl, restaurantId);
+            this.errorMessage = null;
+            this.editingItem = null;
+            this.dialogEl?.close();
+        } catch (err) {
+            this.errorMessage = (err as Error).message;
+        } finally {
+            this.isSaving = false;
+            this.render();
+        }
+    }
+
+    /**
+     * Deletes the given item by id, then re-fetches and re-renders.
+     * 
+     * @param {number} id - id of the item to delete
+     */
+    private async handleDeleteItem(id: number) {
+        const apiUrl = this.getAttribute("api-url") ?? "";
+        const restaurantId = this.getRestaurantId();
+        try {
+            await deleteMenuItem(apiUrl, restaurantId, id);
+            this.items = await fetchMenuItems(apiUrl, restaurantId);
+            this.errorMessage = null;
+        } catch (err) {
+            this.errorMessage = (err as Error).message;
+        } finally {
+            this.deletingItemId = null;
+            this.render();
+        }
+    }
+
+    /******************************* LISTENERS ********************************/
+
     /**
      * Re-finds the item-form (just rebuilt by render()) and wires up its
      * submit handler. Must run after every render(), since innerHTML
      * destroys and recreates the form each time.
      */
     private attachFormListeners() {
+        this.dialogEl = this.shadow.getElementById("item-dialog") as HTMLDialogElement;
+        
+        const addBtn = this.shadow.getElementById("add-item-btn");
+        addBtn?.addEventListener("click", () => {
+            this.editingItem = null;
+            this.render();
+            this.dialogEl?.showModal();
+        });
+
+        const closeBtn = this.shadow.getElementById("close-dialog-btn");
+        closeBtn?.addEventListener("click", () => {
+            this.dialogEl?.close();
+        });
+
         const form = this.shadow.getElementById("item-form") as HTMLFormElement;
         form.addEventListener("submit", (evt) => this.handleSubmitItem(evt as SubmitEvent));
 
         const cancelBtn = this.shadow.getElementById("cancel-edit-btn");
-        if (cancelBtn) {
-            cancelBtn.addEventListener("click", () => {
-                this.editingItem = null;
-                this.render();
-            });
-        }
-    }
+        cancelBtn?.addEventListener("click", () => {
+            this.editingItem = null;
+            this.render();
+        });
+  }
 
     /**
      * Re-finds every Edit/Delete button in the freshly-rendered list and
@@ -164,6 +390,7 @@ class MenuWidget extends HTMLElement {
                 const id = Number(btn.getAttribute("data-edit-id"));
                 this.editingItem = this.items.find((item) => item.id === id) ?? null;
                 this.render();
+                this.dialogEl?.showModal();
             });
         });
         const deleteButtons = this.shadow.querySelectorAll("[data-delete-id]");
@@ -189,66 +416,6 @@ class MenuWidget extends HTMLElement {
                 this.render();
             });
         });
-    }
-
-    /**
-     * Handles submission of the item form. Creates a new item if
-     * editingItem is null, otherwise updates the existing item.
-     *
-     * @param {SubmitEvent} evt - the form's submit event
-     */
-    private async handleSubmitItem(evt: SubmitEvent) {
-        evt.preventDefault();
-
-        const form = evt.target as HTMLFormElement;
-        const formData = new FormData(form);
-        const apiUrl = this.getAttribute("api-url") ?? "";
-
-        const itemData = {
-            name: formData.get("name") as string,
-            price: parseFloat(formData.get("price") as string),
-            description: formData.get("description") as string,
-            allergies: (formData.get("allergies") as string) || null,
-            image_url: (formData.get("image_url") as string) || null,
-        };
-
-        this.isSaving = true;
-        this.render();
-
-        try {
-            if (this.editingItem) {
-                await updateMenuItem(apiUrl, this.editingItem.id, itemData);
-            } else {
-                await createMenuItem(apiUrl, itemData);
-            }
-            this.items = await fetchMenuItems(apiUrl);
-            this.errorMessage = null;
-            this.editingItem = null;
-        } catch (err) {
-            this.errorMessage = (err as Error).message;
-        } finally {
-            this.isSaving = false;
-            this.render();
-        }
-    }
-
-    /**
-     * Deletes the given item by id, then re-fetches and re-renders.
-     * 
-     * @param {number} id - id of the item to delete
-     */
-    private async handleDeleteItem(id: number) {
-        const apiUrl = this.getAttribute("api-url") ?? "";
-        try {
-            await deleteMenuItem(apiUrl, id);
-            this.items = await fetchMenuItems(apiUrl);
-            this.errorMessage = null;
-        } catch (err) {
-            this.errorMessage = (err as Error).message;
-        } finally {
-            this.deletingItemId = null;
-            this.render();
-        }
     }
 }
 

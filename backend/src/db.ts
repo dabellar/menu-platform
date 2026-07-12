@@ -18,6 +18,7 @@ export async function getDb() {
     await db.exec(`
         CREATE TABLE IF NOT EXISTS menu_items (
             id INTEGER PRIMARY KEY,
+            restaurant_id TEXT NOT NULL,
             name TEXT NOT NULL,
             price REAL NOT NULL,
             description TEXT NOT NULL,

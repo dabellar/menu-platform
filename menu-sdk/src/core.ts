@@ -1,8 +1,8 @@
 /**
  * @author Darleine Abellard
- * Eulerity FDE Assignment - menu-sdk
+ * Eulerity FDE Assignment
  *
- * Framework-agnostic core logic for talking to the menu API
+ * Logic for talking to the menu API
  * Contains plain functions that fetch, create, update, and delete menu items
  *
  * Every function distinguishes two kinds of failure, since a restaurant
@@ -13,20 +13,21 @@
  *     server error, etc.) -- response.ok is false in this case
  */
 
-import type { MenuItem } from "./types";
+import type { MenuItem } from "./types.js";
 
 /**
  * Fetches all menu items from the given API base URL.
  *
- * @param {string} apiUrl - the backend's base URL (e.g. "http://localhost:8080")
+ * @param {string} apiUrl - the backend's base URL
+ * @param {string} restaurantId - which restaurant's menu to load
  * @returns {Promise<MenuItem[]>} array of all menu items
  * @throws {Error} distinguishing "unreachable" from "server error" so
  * callers can show the right message to the user
  */
-export async function fetchMenuItems(apiUrl: string): Promise<MenuItem[]> {
+export async function fetchMenuItems(apiUrl: string, restaurantId: string): Promise<MenuItem[]> {
   let response: Response;
   try {
-    response = await fetch(`${apiUrl}/menu-items`);
+    response = await fetch(`${apiUrl}/menu-items?restaurant_id=${encodeURIComponent(restaurantId)}`);
   } catch (err) {
     throw new Error("Could not reach the menu server. Please check your connection.");
   }
@@ -40,20 +41,22 @@ export async function fetchMenuItems(apiUrl: string): Promise<MenuItem[]> {
  * Creates a new menu item.
  *
  * @param {string} apiUrl - the backend's base URL
+ * @param {string} restaurantId - which restaurant this item belongs to
  * @param {Object} newItem - fields for the new item (no id -- server assigns it)
  * @returns {Promise<MenuItem>} the created item, including its new id
  * @throws {Error} distinguishing "unreachable" from "server error"
  */
 export async function createMenuItem(
-  apiUrl: string,
-  newItem: Omit<MenuItem, "id">
+    apiUrl: string, 
+    restaurantId: string, 
+    newItem: Omit<MenuItem, "id" | "restaurant_id">
 ): Promise<MenuItem> {
   let response: Response;
   try {
     response = await fetch(`${apiUrl}/menu-items`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newItem),
+      body: JSON.stringify({ restaurant_id: restaurantId, ...newItem }),
     });
   } catch (err) {
     throw new Error("Could not reach the menu server. Please check your connection.");
@@ -68,6 +71,7 @@ export async function createMenuItem(
  * Partially updates an existing menu item.
  *
  * @param {string} apiUrl - the backend's base URL
+ * @param {string} restaurantId - which restaurant this item belongs to
  * @param {number} id - id of the item to update
  * @param {Object} updates - only the fields being changed
  * @returns {Promise<MenuItem>} the updated item
@@ -75,15 +79,17 @@ export async function createMenuItem(
  */
 export async function updateMenuItem(
   apiUrl: string,
+  restaurantId: string,
   id: number,
-  updates: Partial<Omit<MenuItem, "id">>
+  updates: Partial<Omit<MenuItem, "id" | "restaurant_id">>
 ): Promise<MenuItem> {
   let response: Response;
   try {
-    response = await fetch(`${apiUrl}/menu-items/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updates),
+    response = await fetch(`
+        ${apiUrl}/menu-items/${id}?restaurant_id=${encodeURIComponent(restaurantId)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updates),
     });
   } catch (err) {
     throw new Error("Could not reach the menu server. Please check your connection.");
@@ -98,14 +104,16 @@ export async function updateMenuItem(
  * Deletes a menu item by id.
  *
  * @param {string} apiUrl - the backend's base URL
+ * @param {string} restaurantId - which restaurant this item belongs to
  * @param {number} id - id of the item to delete
  * @throws {Error} distinguishing "unreachable" from "server error"
  */
-export async function deleteMenuItem(apiUrl: string, id: number): Promise<void> {
+export async function deleteMenuItem(apiUrl: string, restaurantId: string, id: number): Promise<void> {
   let response: Response;
   try {
-    response = await fetch(`${apiUrl}/menu-items/${id}`, {
-      method: "DELETE",
+    response = await fetch(`
+        ${apiUrl}/menu-items/${id}?restaurant_id=${encodeURIComponent(restaurantId)}`, {
+            method: "DELETE",
     });
   } catch (err) {
     throw new Error("Could not reach the menu server. Please check your connection.");

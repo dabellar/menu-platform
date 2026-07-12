@@ -12,6 +12,7 @@
  */
 export interface MenuItem {
   id: number;
+  restaurant_id: string;
   name: string;
   price: number;
   description: string;
