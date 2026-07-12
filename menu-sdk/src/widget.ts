@@ -24,6 +24,7 @@ class MenuWidget extends HTMLElement {
     private isSaving: boolean = false; // check to disable form and avoid doubles-submits 
     private deletingItemId: number | null = null;
     private dialogEl: HTMLDialogElement | null = null;
+    private formErrorMessage: string | null = null; // error specific to a failed edd/edit/delete
 
     constructor() {
         super(); // required -- runs HTMLElement's own setup first
@@ -89,6 +90,7 @@ class MenuWidget extends HTMLElement {
                     <li class="menu-card">
                         <div class="delete-confirm">
                             <p>Delete ${item.name}?</p>
+                            ${this.formErrorMessage ? `<p style="color: #a3403c; font-size: 14px;">${this.formErrorMessage}</p>` : ""}
                             <div class="menu-card-actions">
                             <button type="button" class="confirm-delete-btn" data-confirm-delete-id="${item.id}">Yes, delete</button>
                             <button type="button" class="cancel-delete-btn" data-cancel-delete-id="${item.id}">Cancel</button>
@@ -98,7 +100,7 @@ class MenuWidget extends HTMLElement {
             }
             return `
                 <li class="menu-card">
-                    <img class="menu-card-image" src="${item.image_url ?? ""}" alt="${item.name}" />
+                    <img class="menu-card-image" src="${item.image_url ?? ""}" alt="" />
                     <div class="menu-card-info">
                         <h3>${item.name}</h3>
                         <p class="menu-card-description">${item.description ?? ""}</p>
@@ -116,6 +118,8 @@ class MenuWidget extends HTMLElement {
         // otherwise show the normal "add new item" form
         const formHtml = this.editingItem ? this.buildItemFormHtml(this.editingItem): this.buildItemFormHtml(null);
 
+        const formErrorHtml = this.formErrorMessage ? `<p style="color: #a3403c; font-size: 14px;">${this.formErrorMessage}</p>` : "";
+
         this.shadow.innerHTML = `
             <style>${this.getStyles()}</style>
             <div class="widget-header">
@@ -124,6 +128,7 @@ class MenuWidget extends HTMLElement {
             <ul>${itemsHtml}</ul>
             <dialog id="item-dialog">
                 <button type="button" id="close-dialog-btn" aria-label="Close dialog">&times;</button>
+                ${formErrorHtml}
                 ${formHtml}
             </dialog>`
         ;
@@ -235,6 +240,26 @@ class MenuWidget extends HTMLElement {
         .edit-btn { color: #2f5d8a; border-color: #2f5d8a; }
         .delete-btn { color: #a3403c; border-color: #a3403c; }
 
+        .confirm-delete-btn { 
+            background-color: #a3403c;
+            color: white;
+            border: none;
+        }
+
+        .confirm-delete-btn:hover {
+            background-color: #8a3330;
+        }
+
+        .cancel-delete-btn {
+            background: white;
+            border: 1px solid #ccc;
+            color: #1f2937;
+        }
+
+        .cancel-delete-btn:hover {
+            background-color: #f0f0f0;
+        }
+
         button {
             cursor: pointer;
             border-radius: 4px;
@@ -280,6 +305,18 @@ class MenuWidget extends HTMLElement {
     private getRestaurantId(): string {
         return this.getAttribute("restaurant-id") ?? "";
     }
+    
+    /**
+     * Reads the auth-token attribute -- sent as a Bearer token on write
+     * requests so the backend can verify the request is authorized.
+     * Never hardcoded in the SDK's own code; supplied by the host at
+     * mount time, the same way api-url and restaurant-id are.
+     * 
+     * @returns {string | undefined} the token, or undefined if unset
+     */
+    private getAuthToken(): string | undefined {
+        return this.getAttribute("auth-token") ?? undefined;
+    }
 
     /******************************* HANDLERS *********************************/
         
@@ -306,23 +343,27 @@ class MenuWidget extends HTMLElement {
         };
 
         this.isSaving = true;
+        this.formErrorMessage = null;
         this.render();
+        this.dialogEl?.showModal();
 
         try {
             if (this.editingItem) {
-                await updateMenuItem(apiUrl, restaurantId, this.editingItem.id, itemData);
+                await updateMenuItem(apiUrl, restaurantId, this.editingItem.id, itemData, this.getAuthToken());
             } else {
-                await createMenuItem(apiUrl, restaurantId, itemData);
+                await createMenuItem(apiUrl, restaurantId, itemData, this.getAuthToken());
             }
             this.items = await fetchMenuItems(apiUrl, restaurantId);
-            this.errorMessage = null;
             this.editingItem = null;
             this.dialogEl?.close();
         } catch (err) {
-            this.errorMessage = (err as Error).message;
+            this.formErrorMessage = (err as Error).message;
         } finally {
             this.isSaving = false;
             this.render();
+            if (this.formErrorMessage) {
+                this.dialogEl?.showModal();
+            }
         }
     }
 
@@ -334,14 +375,14 @@ class MenuWidget extends HTMLElement {
     private async handleDeleteItem(id: number) {
         const apiUrl = this.getAttribute("api-url") ?? "";
         const restaurantId = this.getRestaurantId();
+        this.formErrorMessage = null;
         try {
-            await deleteMenuItem(apiUrl, restaurantId, id);
+            await deleteMenuItem(apiUrl, restaurantId, id, this.getAuthToken());
             this.items = await fetchMenuItems(apiUrl, restaurantId);
-            this.errorMessage = null;
-        } catch (err) {
-            this.errorMessage = (err as Error).message;
-        } finally {
             this.deletingItemId = null;
+        } catch (err) {
+            this.formErrorMessage = (err as Error).message;
+        } finally {
             this.render();
         }
     }
@@ -359,12 +400,14 @@ class MenuWidget extends HTMLElement {
         const addBtn = this.shadow.getElementById("add-item-btn");
         addBtn?.addEventListener("click", () => {
             this.editingItem = null;
+            this.formErrorMessage = null;
             this.render();
             this.dialogEl?.showModal();
         });
 
         const closeBtn = this.shadow.getElementById("close-dialog-btn");
         closeBtn?.addEventListener("click", () => {
+            this.formErrorMessage = null;
             this.dialogEl?.close();
         });
 
@@ -374,6 +417,7 @@ class MenuWidget extends HTMLElement {
         const cancelBtn = this.shadow.getElementById("cancel-edit-btn");
         cancelBtn?.addEventListener("click", () => {
             this.editingItem = null;
+            this.formErrorMessage = null;
             this.render();
         });
   }
@@ -389,6 +433,7 @@ class MenuWidget extends HTMLElement {
             btn.addEventListener("click", () => {
                 const id = Number(btn.getAttribute("data-edit-id"));
                 this.editingItem = this.items.find((item) => item.id === id) ?? null;
+                this.formErrorMessage = null;
                 this.render();
                 this.dialogEl?.showModal();
             });
@@ -413,6 +458,7 @@ class MenuWidget extends HTMLElement {
         cancelDeleteButtons.forEach((btn) => {
             btn.addEventListener("click", () => {
                 this.deletingItemId = null;
+                this.formErrorMessage = null;
                 this.render();
             });
         });

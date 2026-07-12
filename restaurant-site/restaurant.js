@@ -3,7 +3,7 @@
  * Eulerity FDE Assignment
  *
  * JS for the restaurant-site fictional cafe page. Currently just a
- * placeholder
+ * placeholder for testing reasons
  */
 
 "use strict";

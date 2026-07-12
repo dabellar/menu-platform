@@ -49,13 +49,16 @@ export async function fetchMenuItems(apiUrl: string, restaurantId: string): Prom
 export async function createMenuItem(
     apiUrl: string, 
     restaurantId: string, 
-    newItem: Omit<MenuItem, "id" | "restaurant_id">
+    newItem: Omit<MenuItem, "id" | "restaurant_id">,
+    authToken?: string
 ): Promise<MenuItem> {
   let response: Response;
   try {
     response = await fetch(`${apiUrl}/menu-items`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json",
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      },
       body: JSON.stringify({ restaurant_id: restaurantId, ...newItem }),
     });
   } catch (err) {
@@ -81,15 +84,18 @@ export async function updateMenuItem(
   apiUrl: string,
   restaurantId: string,
   id: number,
-  updates: Partial<Omit<MenuItem, "id" | "restaurant_id">>
+  updates: Partial<Omit<MenuItem, "id" | "restaurant_id">>,
+  authToken?: string
 ): Promise<MenuItem> {
   let response: Response;
   try {
     response = await fetch(`
-        ${apiUrl}/menu-items/${id}?restaurant_id=${encodeURIComponent(restaurantId)}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(updates),
+      ${apiUrl}/menu-items/${id}?restaurant_id=${encodeURIComponent(restaurantId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json",
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify(updates),
     });
   } catch (err) {
     throw new Error("Could not reach the menu server. Please check your connection.");
@@ -108,12 +114,13 @@ export async function updateMenuItem(
  * @param {number} id - id of the item to delete
  * @throws {Error} distinguishing "unreachable" from "server error"
  */
-export async function deleteMenuItem(apiUrl: string, restaurantId: string, id: number): Promise<void> {
+export async function deleteMenuItem(apiUrl: string, restaurantId: string, id: number, authToken?: string): Promise<void> {
   let response: Response;
   try {
     response = await fetch(`
         ${apiUrl}/menu-items/${id}?restaurant_id=${encodeURIComponent(restaurantId)}`, {
             method: "DELETE",
+            headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
     });
   } catch (err) {
     throw new Error("Could not reach the menu server. Please check your connection.");

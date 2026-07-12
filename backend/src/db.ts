@@ -1,12 +1,12 @@
-import { open } from 'sqlite';
-import sqlite3 from 'sqlite3';
-
 /**
  * @author Darleine Abellard
  * Eulerity FDE Assignment
  * 
  * Creates the db the API is built on
  */
+
+import { open } from 'sqlite';
+import sqlite3 from 'sqlite3';
 
 // open/create the database
 export async function getDb() {

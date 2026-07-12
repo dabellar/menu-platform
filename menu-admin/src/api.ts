@@ -10,6 +10,12 @@ import type { MenuItem } from "./types";
 const API_BASE = "http://localhost:8080";
 const RESTAURANT_ID = import.meta.env.VITE_RESTAURANT_ID;
 
+// menu-admin's own credential for talking to its backend. In a real
+// deployment this would be a genuine secret, rotated and stored
+// securely -- for this project, it comes from the same .env pattern
+// as RESTAURANT_ID, so it's a config change, not a hardcoded value.
+const AUTH_TOKEN = import.meta.env.VITE_AUTH_TOKEN;
+
 /**
  * Fetches all menu items from the backend
  */
@@ -34,7 +40,10 @@ export async function createMenuItem(
 ): Promise<MenuItem> {
     const response = await fetch(`${API_BASE}/menu-items`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${AUTH_TOKEN}`,
+         },
         body: JSON.stringify({ restaurant_id: RESTAURANT_ID, ...newItem}),
     });
     if (!response.ok) {
@@ -58,7 +67,10 @@ export async function updateMenuItem(
     const response = await fetch(`
         ${API_BASE}/menu-items/${id}?restaurant_id=${encodeURIComponent(RESTAURANT_ID)}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${AUTH_TOKEN}`,
+        },
         body: JSON.stringify(updates),
     });
     if (!response.ok) {
@@ -76,7 +88,11 @@ export async function updateMenuItem(
 export async function deleteMenuItem(id: number): Promise<void> {
     const response = await fetch(`
         ${API_BASE}/menu-items/${id}?restaurant_id=${encodeURIComponent(RESTAURANT_ID)}`, 
-        { method: "DELETE"}
+        { method: "DELETE",
+            headers: {
+                Authorization: `Bearer ${AUTH_TOKEN}`,
+            },
+        }
     );
     if (!response.ok) {
         throw new Error("Failed to delete menu item");

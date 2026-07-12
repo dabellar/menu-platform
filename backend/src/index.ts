@@ -1,8 +1,3 @@
-import express from 'express';
-import type { Request, Response, NextFunction } from 'express';
-import cors from 'cors';
-import { getDb } from './db.js';
-
 /**
  * @author Darleine Abellard
  * Eulerity FDE Assignment
@@ -16,6 +11,11 @@ import { getDb } from './db.js';
  *  PUT /menu-items/:id
  *  DELETE /menu-items/:id
  */
+
+import express from 'express';
+import type { Request, Response, NextFunction } from 'express';
+import cors from 'cors';
+import { getDb } from './db.js';
 
 interface MenuItem {
     id: number;
@@ -32,10 +32,27 @@ const SERVER_ERR_CODE = 500;
 const CREATED_CODE = 201;
 const SERVER_ERROR = "Server error... Please try again later.";
 const DEBUG = true;
+const API_TOKEN = process.env.API_TOKEN || "dev-secret-token";
 
 const app = express();
 app.use(cors()); // clients able to fetch from API from other domains 
 app.use(express.json());
+
+/**
+ * Minimal auth check for write operations -- confirms the request carries
+ * the expected bearer token before allowing create/update/delete
+ * Not full production-grade authorization
+ * Token is supplied by the host at mount time via the auth-token attribute
+ */
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+    const authHeader = req.headers.authorization;
+    if (authHeader !== `Bearer ${API_TOKEN}`) {
+        res.status(401);
+        next(Error("Unauthorized"));
+        return;
+    }
+    next();
+}
 
 /********************************* ENDPOINTS **********************************/
 
@@ -93,7 +110,7 @@ app.get("/menu-items/:id", async(req: Request, res: Response, next: NextFunction
  * Sends a 400 error if required fields (restaurant_id, name, price, description) are missing
  * Sends a 500 error if something's wrong server side
  */
-app.post("/menu-items", async(req: Request, res: Response, next: NextFunction) => {
+app.post("/menu-items", requireAuth, async(req: Request, res: Response, next: NextFunction) => {
     const { restaurant_id, name, price, description, allergies, image_url } = req.body;
     if (!restaurant_id || !name || price === undefined || !description) {
         res.status(CLIENT_ERR_CODE);
@@ -124,7 +141,7 @@ app.post("/menu-items", async(req: Request, res: Response, next: NextFunction) =
  * Sends a 400 error if the id doesn't exist for that restaurant
  * Sends a 500 error if something's wrong on the server side
  */
-app.patch("/menu-items/:id", async(req: Request, res: Response, next: NextFunction) => {
+app.patch("/menu-items/:id", requireAuth, async(req: Request, res: Response, next: NextFunction) => {
     const { restaurant_id } = req.query;
     const { name, price, description, allergies, image_url } = req.body;
     if (!restaurant_id) {
@@ -180,7 +197,7 @@ app.patch("/menu-items/:id", async(req: Request, res: Response, next: NextFuncti
  * Sends a 400 error if the id doesn't exist for that restaurant
  * Sends a 500 error if something's wrong server side
  */
-app.delete("/menu-items/:id", async(req: Request, res: Response, next: NextFunction) => {
+app.delete("/menu-items/:id", requireAuth, async(req: Request, res: Response, next: NextFunction) => {
     const { restaurant_id } = req.query;
     if (!restaurant_id) {
         res.status(CLIENT_ERR_CODE);

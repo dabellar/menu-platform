@@ -12,8 +12,9 @@ Add this snippet wherever you'd like your menu to appear on your site:
 <script type="module" src="menu-widget.js"></script>
 
 <menu-widget
-  api-url="https://your-backend.example.com"
+  api-url="https://api.your-restaurant.com"
   restaurant-id="your-restaurant-id"
+  auth-token="your-access-token"
 ></menu-widget>
 ```
 
@@ -23,12 +24,13 @@ The widget adjusts to fit the space you give it on the page, so it will fit natu
 
 ## Configuration attributes
 
-Both attributes are required.
+`api-url` and `restaurant-id` are required. `auth-token` is optional but strongly recommended for production use.
 
-| Attribute       | Required? | Description                                                                                |
-| --------------- | --------- | ------------------------------------------------------------------------------------------ |
-| `api-url`       | Yes       | Base URL of the backend the widget talks to (e.g. `https://api.example.com`)               |
-| `restaurant-id` | Yes       | Identifies which restaurant's menu to load and modify. All requests are scoped to this ID. |
+| Attribute       | Required? | Description                                                                                                                                                                                                           |
+| --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api-url`       | Yes       | Base URL of the backend the widget talks to (e.g. `https://api.example.com`)                                                                                                                                          |
+| `restaurant-id` | Yes       | Identifies which restaurant's menu to load and modify. All requests are scoped to this ID.                                                                                                                            |
+| `auth-token`    | No        | Sent as an `Authorization: Bearer` header on create/update/delete requests, so the backend can verify the request is authorized. Without it, write requests will be rejected if your backend requires authentication. |
 
 ## What you can do with it
 
@@ -51,4 +53,4 @@ The widget is designed to fail gracefully:
 
 - **One widget, one restaurant.** Your `restaurant-id` ensures only your own menu is ever shown or editable through your embed — your data is never mixed up with another restaurant's.
 - **Consistent look.** The widget's appearance is fixed and doesn't change based on your site's own styling, so it always displays cleanly and predictably, regardless of what other design elements are on your page.
-- **Security note:** in this current version, anyone who has your `restaurant-id` could technically make changes to your menu through it. A future update will add a secure access key so only authorized staff can make edits — reach out if this is a concern before going live.
+- **Authentication.** Write requests (add, edit, delete) include an `auth-token`, sent as a Bearer token, so only requests with the correct credential can modify your menu.
