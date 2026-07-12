@@ -52,10 +52,11 @@ function App() {
   const formFields = [
     { id: "item-name", label: "Name", type: "text", value: formName, onChange: setFormName, required: true },
     { id: "item-price", label: "Price", type: "number", value: formPrice, onChange: setFormPrice, required: true },
-    { id: "item-description", label: "Description", type: "text", value: formDescription, onChange: setFormDescription, required: true },
+    { id: "item-description", label: "Description", type: "textarea", value: formDescription, onChange: setFormDescription, required: true },
     { id: "item-allergies", label: "Allergies", type: "text", value: formAllergies, onChange: setFormAllergies, required: false },
-    { id: "item-image-url", label: "Image URL", type: "text", value: formImageURL, onChange: setFormImageURL, required: false },
+    { id: "item-image-url", label: "Image URL", type: "url", value: formImageURL, onChange: setFormImageURL, required: false },
   ];
+  
 
   /************************** EFFECTS ****************************/ 
 
@@ -257,13 +258,23 @@ function App() {
         <form onSubmit={handleSubmitItem}>
           {formFields.map((field) => (
             <label key={field.id} htmlFor={field.id}>
-              {field.label}: 
-              <input
-                id={field.id}
-                type={field.type}
-                value={field.value}
-                onChange={(evt) => field.onChange(evt.target.value)}
-                required={field.required}/>
+              {field.label}:
+              {field.type === "textarea" ? (
+                <textarea
+                  id={field.id}
+                  value={field.value}
+                  onChange={(evt) => field.onChange(evt.target.value)}
+                  required={field.required}
+                />
+              ) : (
+                <input
+                  id={field.id}
+                  type={field.type}
+                  value={field.value}
+                  onChange={(evt) => field.onChange(evt.target.value)}
+                  required={field.required}
+                />
+              )}
             </label>
           ))}
           <input type="submit" value={editingItem ? "Save Changes" : "Add Item"} />

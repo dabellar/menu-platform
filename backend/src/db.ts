@@ -4,6 +4,8 @@ import sqlite3 from 'sqlite3';
 /**
  * @author Darleine Abellard
  * Eulerity FDE Assignment
+ * 
+ * Creates the db the API is built on
  */
 
 // open/create the database
