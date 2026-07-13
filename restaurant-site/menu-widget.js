@@ -104,7 +104,7 @@ var i = class extends HTMLElement {
 		}
 		let t = this.getMode(), n = this.items.map((e) => t === "display" ? `
                     <li class="menu-card">
-                    <img class="menu-card-image" src="${e.image_url ?? ""}" alt="${e.name}" />
+                    <img class="menu-card-image" src="${e.image_url ?? ""}" alt="" />
                     <div class="menu-card-info">
                         <h3>${e.name}</h3>
                         <p class="menu-card-description">${e.description ?? ""}</p>

@@ -115,7 +115,7 @@ class MenuWidget extends HTMLElement {
                 // read-only card -- no edit/delete controls at all
                 return `
                     <li class="menu-card">
-                    <img class="menu-card-image" src="${item.image_url ?? ""}" alt="${item.name}" />
+                    <img class="menu-card-image" src="${item.image_url ?? ""}" alt="" />
                     <div class="menu-card-info">
                         <h3>${item.name}</h3>
                         <p class="menu-card-description">${item.description ?? ""}</p>
