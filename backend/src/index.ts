@@ -8,7 +8,7 @@
  *  GET /menu-items
  *  GET /menu-items/:id
  *  POST /menu-items
- *  PUT /menu-items/:id
+ *  PATCH /menu-items/:id
  *  DELETE /menu-items/:id
  */
 
