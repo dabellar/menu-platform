@@ -4,6 +4,8 @@ A small restaurant menu system built as three coordinated pieces sharing one bac
 
 This is a local, portfolio-only project — there's no hosted deployment. Everything runs on your machine in a few minutes; see [Getting started](#getting-started).
 
+![Menu widget embedded on restaurant-site](images/widget-embed.png)
+
 ## The pieces
 
 | Folder                               | What it is                                                                                               | Docs                                          |
@@ -72,6 +74,8 @@ npm run dev
 
 Opens at `http://localhost:5173`. Click "Add Item" to start populating the menu.
 
+![menu-admin dashboard with add-item modal open](images/menu-admin.png)
+
 ### 3. restaurant-site (public demo site + embedded widget)
 
 It's static HTML/JS that uses `<script type="module">`, which browsers block over `file://`, so serve it instead:
@@ -82,6 +86,8 @@ npx serve .
 ```
 
 Open the printed URL. Edit the `restaurant-id` / `auth-token` attributes on the `<menu-widget>` tag in `index.html` to match whatever `VITE_RESTAURANT_ID` / token you used above, so it shows the same data as menu-admin.
+
+![Widget in admin mode vs. read-only display mode](images/widget-modes.png)
 
 ### 4. menu-sdk (widget source)
 
