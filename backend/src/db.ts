@@ -1,6 +1,5 @@
 /**
  * @author Darleine Abellard
- * Eulerity FDE Assignment
  * 
  * Creates the db the API is built on
  */

@@ -1,6 +1,5 @@
 /**
  * @author Darleine Abellard
- * Eulerity FDE Assignment
  *
  * The Web Component itself -- a custom HTML element <menu-widget> that
  * renders a restaurant's menu using core.ts's framework-agnostic logic.

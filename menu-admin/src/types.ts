@@ -1,6 +1,5 @@
 /**
  * @author Darleine Abellard
- * Eulerity FDE Assignment
  * 
  * Shared type definition for menu-admin
  */

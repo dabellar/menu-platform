@@ -1,6 +1,5 @@
 /**
  * Darleine Abellard
- * Eulerity FDE Assignment
  *
  * JS for the restaurant-site page. Handles toggling the embedded menu
  * widget between admin mode (full CRUD, for restaurant staff) and

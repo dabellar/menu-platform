@@ -1,6 +1,5 @@
 /**
  * @author Darleine Abellard
- * Eulerity FDE Assignment
  *
  * Vite config for building menu-sdk as a distributable library, rather
  * than a full app. "Library mode" bundles src/index.ts into a single

@@ -1,6 +1,5 @@
 /**
  * @author Darleine Abellard
- * Eulerity FDE Assignment 
  * 
  * Helper functions that are responsible for talking to the backend API.
  */

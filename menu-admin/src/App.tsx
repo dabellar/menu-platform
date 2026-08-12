@@ -1,6 +1,5 @@
 /**
  * @author Darleine Abellard
- * Eulerity FDE Assignment 
  * 
  * The main component for the menu-admin app
  * Displays the list of menu items 

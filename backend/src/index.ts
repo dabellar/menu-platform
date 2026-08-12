@@ -1,6 +1,5 @@
 /**
  * @author Darleine Abellard
- * Eulerity FDE Assignment
  * 
  * Backend API for menu items. 
  * 

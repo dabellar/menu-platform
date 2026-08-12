@@ -1,6 +1,5 @@
 /**
  * @author Darleine Abellard
- * Eulerity FDE Assignment
  *
  * Logic for talking to the menu API
  * Contains plain functions that fetch, create, update, and delete menu items

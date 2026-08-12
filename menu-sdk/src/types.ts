@@ -1,6 +1,5 @@
 /**
  * @author Darleine Abellard
- * Eulerity FDE Assignment
  *
  * Shared type definitions for the menu SDK. Identical shape to
  * menu-admin's types.ts -- both must match the backend's menu_items
